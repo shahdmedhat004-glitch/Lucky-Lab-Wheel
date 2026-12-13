@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import { supabase } from "@/integrations/supabase/client";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -81,11 +82,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Spin & Win — Tarek Lab x Gold's Gym" },
-      { name: "description", content: "Spin the wheel to win a Tarek Lab offer." },
+      { title: "Lucky Lab Wheel — Tarek Lab x Gold's Gym" },
+      { name: "description", content: "Spin the Lucky Lab Wheel and save your Tarek Lab prize." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Spin & Win — Tarek Lab x Gold's Gym" },
-      { property: "og:description", content: "Spin the wheel to win a Tarek Lab offer." },
+      { property: "og:title", content: "Lucky Lab Wheel — Tarek Lab x Gold's Gym" },
+      {
+        property: "og:description",
+        content: "Spin the Lucky Lab Wheel and save your Tarek Lab prize.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -120,6 +124,18 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      void router.invalidate();
+      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+    });
+    return () => subscription.unsubscribe();
+  }, [queryClient, router]);
 
   return (
     <QueryClientProvider client={queryClient}>

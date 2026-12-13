@@ -1,146 +1,281 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
-import { WHEEL_WEDGES, WEDGE_ANGLE, WEDGE_COLORS, finalRotation } from "@/lib/wheel";
-import { exportSpinsCsv, spinWheel } from "@/lib/spins.functions";
-import gymLogo from "@/assets/golds-gym-logo.png.asset.json";
-import labLogo from "@/assets/tarek-lab-logo.png.asset.json";
+import { useEffect, useRef, useState } from "react";
+import { BrandLockup } from "@/components/brand-lockup";
+import { savePrize, spinWheel } from "@/lib/spins.functions";
+import { isValidEgyptianPhone, isValidPlayerName } from "@/lib/validation";
+import {
+  WEDGE_ANGLE,
+  WEDGE_COLORS,
+  WEDGE_TEXT_COLORS,
+  WHEEL_WEDGES,
+  finalRotation,
+} from "@/lib/wheel";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Spin & Win — Tarek Lab x Gold's Gym Elite" },
-      { name: "description", content: "Spin the wheel to win a Tarek Lab laboratory offer." },
-      { property: "og:title", content: "Spin & Win — Tarek Lab x Gold's Gym Elite" },
-      { property: "og:description", content: "Spin the wheel to win a Tarek Lab laboratory offer." },
+      { title: "Spin the wheel — Lucky Lab Wheel" },
+      { name: "description", content: "Enter your name and number, spin, and see your prize." },
+      { property: "og:title", content: "Spin the wheel — Lucky Lab Wheel" },
+      {
+        property: "og:description",
+        content: "Enter your name and number, spin, and see your prize.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Index,
+  component: PlayerPage,
 });
 
 const SIZE = 400;
-const R = SIZE / 2;
+const RADIUS = SIZE / 2;
 
-function wedgePath(i: number) {
-  const a0 = ((i * WEDGE_ANGLE - 90) * Math.PI) / 180;
-  const a1 = (((i + 1) * WEDGE_ANGLE - 90) * Math.PI) / 180;
-  return `M${R},${R} L${R + R * Math.cos(a0)},${R + R * Math.sin(a0)} A${R},${R} 0 0 1 ${R + R * Math.cos(a1)},${R + R * Math.sin(a1)} Z`;
+type SpinResult = {
+  token: string;
+  name: string;
+  prize: string;
+  description: string;
+};
+
+function wedgePath(index: number): string {
+  const start = ((index * WEDGE_ANGLE - 90) * Math.PI) / 180;
+  const end = (((index + 1) * WEDGE_ANGLE - 90) * Math.PI) / 180;
+  const x0 = RADIUS + RADIUS * Math.cos(start);
+  const y0 = RADIUS + RADIUS * Math.sin(start);
+  const x1 = RADIUS + RADIUS * Math.cos(end);
+  const y1 = RADIUS + RADIUS * Math.sin(end);
+  return `M${RADIUS},${RADIUS} L${x0},${y0} A${RADIUS},${RADIUS} 0 0 1 ${x1},${y1} Z`;
 }
 
-function Index() {
+function PlayerPage() {
   const spin = useServerFn(spinWheel);
-  const exportFn = useServerFn(exportSpinsCsv);
+  const save = useServerFn(savePrize);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
-  const [result, setResult] = useState<{ prize: string; description: string } | null>(null);
-  const [pw, setPw] = useState("");
-  const [exportMsg, setExportMsg] = useState("");
+  const [result, setResult] = useState<SpinResult | null>(null);
+  const [saved, setSaved] = useState(false);
+  const timer = useRef<number | null>(null);
 
-  const m = useMutation({
+  useEffect(
+    () => () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  const spinMutation = useMutation({
     mutationFn: spin,
-    onSuccess: (r) => {
+    onSuccess: (spinResult) => {
       setSpinning(true);
-      setRotation((cur) => finalRotation(cur, r.wedgeIndex));
-      window.setTimeout(() => {
+      setRotation((current) => finalRotation(current, spinResult.wedgeIndex));
+      timer.current = window.setTimeout(() => {
         setSpinning(false);
-        setResult({ prize: r.prize, description: r.description });
-      }, 5200);
+        setResult({
+          token: spinResult.token,
+          name: spinResult.name,
+          prize: spinResult.prize,
+          description: spinResult.description,
+        });
+      }, 4050);
     },
   });
 
-  const ex = useMutation({
-    mutationFn: exportFn,
-    onSuccess: (r) => {
-      if (!r.ok) return setExportMsg("Wrong password.");
-      const url = URL.createObjectURL(new Blob(["\uFEFF" + r.csv], { type: "text/csv" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "spins.csv";
-      a.click();
-      URL.revokeObjectURL(url);
-      setExportMsg("Downloaded.");
-    },
+  const saveMutation = useMutation({
+    mutationFn: save,
+    onSuccess: () => setSaved(true),
   });
 
-  const busy = m.isPending || spinning;
+  const nameValid = isValidPlayerName(name);
+  const phoneValid = isValidEgyptianPhone(phone);
+  const busy = spinMutation.isPending || spinning;
+  const firstName = result?.name.trim().split(/\s+/)[0] ?? "";
 
   return (
-    <main className="min-h-screen bg-neutral-950 px-4 py-8 text-white">
-      <div className="mx-auto flex max-w-xl flex-col items-center gap-6">
-        <div className="flex items-center gap-6 rounded-2xl bg-white px-6 py-3">
-          <img src={labLogo.url} alt="Tarek Lab" className="h-14 w-auto" />
-          <span className="text-2xl text-neutral-400">×</span>
-          <img src={gymLogo.url} alt="Gold's Gym Elite Shaikh Zayed" className="h-14 w-auto" />
-        </div>
-        <h1 className="text-center text-4xl font-black uppercase tracking-tight">Spin &amp; Win</h1>
+    <main className="min-h-screen bg-background px-4 py-7 text-foreground sm:px-6 sm:py-10">
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-8">
+        <BrandLockup />
 
-        <div className="relative" style={{ width: "min(90vw, 400px)", aspectRatio: "1" }}>
-          <div className="absolute left-1/2 -top-2 z-10 h-0 w-0 -translate-x-1/2 border-x-[16px] border-t-[30px] border-x-transparent border-t-yellow-400" />
-          <svg
-            viewBox={`0 0 ${SIZE} ${SIZE}`}
-            className="h-full w-full rounded-full border-8 border-yellow-500 shadow-2xl"
-            style={{ transform: `rotate(${rotation}deg)`, transition: spinning ? "transform 5s cubic-bezier(0.17,0.67,0.12,0.99)" : "none" }}
-          >
-            {WHEEL_WEDGES.map((label, i) => {
-              const mid = i * WEDGE_ANGLE + WEDGE_ANGLE / 2;
-              return (
-                <g key={i}>
-                  <path d={wedgePath(i)} fill={WEDGE_COLORS[i % WEDGE_COLORS.length]} stroke="#fff" strokeWidth={2} />
-                  <text
-                    x={R + R * 0.58}
-                    y={R + 5}
-                    transform={`rotate(${mid - 90} ${R} ${R})`}
-                    fill="#fff"
-                    fontSize={14}
-                    fontWeight={700}
-                    textAnchor="middle"
-                  >
-                    {label}
-                  </text>
-                </g>
-              );
-            })}
-            <circle cx={R} cy={R} r={28} fill="#d4a017" stroke="#fff" strokeWidth={4} />
-          </svg>
-        </div>
+        <header className="text-center">
+          <h1 className="text-4xl font-bold tracking-tight text-brand-navy sm:text-5xl">
+            Spin the wheel
+          </h1>
+          <p className="mt-3 text-base text-muted-foreground sm:text-lg">
+            Enter your name and number, spin, and see your prize.
+          </p>
+        </header>
 
-        {result ? (
-          <div className="w-full rounded-2xl bg-yellow-400 p-6 text-center text-neutral-950">
-            <p className="text-sm font-bold uppercase">You won</p>
-            <p className="text-3xl font-black">{result.prize}</p>
-            <p className="mt-2">{result.description}</p>
-            <p className="mt-3 text-sm">Show this screen at Tarek Lab to redeem.</p>
+        <div className="grid w-full items-center gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-14">
+          <section className="order-2 w-full rounded-3xl border border-border bg-card p-6 shadow-[var(--shadow-soft)] sm:p-8 lg:order-1">
+            {result ? (
+              <div className="text-center" aria-live="polite">
+                <p className="text-sm font-semibold uppercase tracking-wide text-brand-blue">
+                  Your result
+                </p>
+                <h2 className="mt-3 text-3xl font-bold text-brand-navy">
+                  Congratulations, {firstName}
+                </h2>
+                <p className="mt-7 text-4xl font-bold text-brand-blue">{result.prize}</p>
+                <p className="mx-auto mt-3 max-w-sm text-muted-foreground">{result.description}</p>
+
+                {saved ? (
+                  <div className="mt-7 rounded-2xl bg-secondary p-5" role="status">
+                    <p className="text-lg font-semibold text-secondary-foreground">
+                      Your prize has been saved.
+                    </p>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      Show this screen at Tarek Lab to redeem.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      disabled={saveMutation.isPending}
+                      onClick={() => saveMutation.mutate({ data: { token: result.token } })}
+                      className="mt-7 w-full rounded-xl bg-primary px-6 py-3.5 font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {saveMutation.isPending ? "Saving…" : "Save my prize"}
+                    </button>
+                    {saveMutation.isError && (
+                      <p className="mt-3 text-sm text-brand-navy" role="alert">
+                        We couldn’t save your prize. Please try again.
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            ) : (
+              <form
+                className="flex flex-col gap-5"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (nameValid && phoneValid && !busy) {
+                    spinMutation.mutate({ data: { name: name.trim(), phone: phone.trim() } });
+                  }
+                }}
+              >
+                <div>
+                  <label htmlFor="player-name" className="mb-2 block text-sm font-semibold">
+                    Name
+                  </label>
+                  <input
+                    id="player-name"
+                    required
+                    maxLength={100}
+                    autoComplete="name"
+                    placeholder="Name"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    className="w-full rounded-xl border border-input/30 bg-background px-4 py-3.5 text-foreground placeholder:text-muted-foreground"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="mobile-number" className="mb-2 block text-sm font-semibold">
+                    Mobile number
+                  </label>
+                  <input
+                    id="mobile-number"
+                    required
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel"
+                    maxLength={11}
+                    placeholder="Mobile number"
+                    aria-describedby="mobile-help"
+                    value={phone}
+                    onChange={(event) =>
+                      setPhone(event.target.value.replace(/\D/g, "").slice(0, 11))
+                    }
+                    className="w-full rounded-xl border border-input/30 bg-background px-4 py-3.5 text-foreground placeholder:text-muted-foreground"
+                  />
+                  <p id="mobile-help" className="mt-2 text-xs text-muted-foreground">
+                    11 digits, starting with 010, 011, 012 or 015.
+                  </p>
+                </div>
+                <button
+                  type="submit"
+                  disabled={!nameValid || !phoneValid || busy}
+                  className="rounded-xl bg-primary px-6 py-3.5 text-lg font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {busy ? "Spinning…" : "Spin"}
+                </button>
+                {spinMutation.isError && (
+                  <p className="text-center text-sm text-brand-navy" role="alert">
+                    Something went wrong. Please try again.
+                  </p>
+                )}
+              </form>
+            )}
+          </section>
+
+          <div className="order-1 mx-auto w-full max-w-[480px] lg:order-2">
+            <div className="relative mx-auto aspect-square w-full max-w-[440px] rounded-full bg-secondary p-3 shadow-[var(--shadow-soft)]">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 40 34"
+                className="absolute -top-1 left-1/2 z-10 h-9 w-10 -translate-x-1/2"
+              >
+                <polygon points="2,0 38,0 20,34" fill="var(--color-brand-blue)" />
+              </svg>
+              <svg
+                viewBox={`0 0 ${SIZE} ${SIZE}`}
+                role="img"
+                aria-label="Prize wheel with ten wedges"
+                className="h-full w-full rounded-full border-4 border-brand-blue"
+                style={{
+                  transform: `rotate(${rotation}deg)`,
+                  transition: spinning ? "transform 4s cubic-bezier(0.12, 0.65, 0.12, 1)" : "none",
+                }}
+              >
+                {WHEEL_WEDGES.map((label, index) => {
+                  const middle = index * WEDGE_ANGLE + WEDGE_ANGLE / 2;
+                  const radians = (middle * Math.PI) / 180;
+                  const x = RADIUS + RADIUS * 0.6 * Math.sin(radians);
+                  const y = RADIUS - RADIUS * 0.6 * Math.cos(radians);
+                  const labelRotation = middle > 90 && middle < 270 ? middle + 180 : middle;
+                  return (
+                    <g key={`${label}-${index}`}>
+                      <path
+                        d={wedgePath(index)}
+                        fill={WEDGE_COLORS[index % WEDGE_COLORS.length]}
+                        stroke="var(--color-brand-off-white)"
+                        strokeWidth={2}
+                      />
+                      <text
+                        x={x}
+                        y={y}
+                        transform={`rotate(${labelRotation} ${x} ${y})`}
+                        fill={WEDGE_TEXT_COLORS[index % WEDGE_TEXT_COLORS.length]}
+                        fontSize={14}
+                        fontWeight={700}
+                        textAnchor="middle"
+                        dominantBaseline="middle"
+                      >
+                        {label}
+                      </text>
+                    </g>
+                  );
+                })}
+                <circle
+                  cx={RADIUS}
+                  cy={RADIUS}
+                  r={27}
+                  fill="var(--color-brand-blue)"
+                  stroke="var(--color-brand-off-white)"
+                  strokeWidth={4}
+                />
+              </svg>
+            </div>
+            <p className="mt-4 text-center text-sm text-muted-foreground" aria-live="polite">
+              {spinning ? "Your wheel is spinning…" : "Four prizes. One lucky spin."}
+            </p>
           </div>
-        ) : (
-          <form
-            className="flex w-full flex-col gap-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              m.mutate({ data: { name, phone } });
-            }}
-          >
-            <input required maxLength={100} placeholder="Your name" aria-label="Your name" value={name} onChange={(e) => setName(e.target.value)} className="rounded-lg bg-neutral-800 px-4 py-3" />
-            <input required minLength={5} maxLength={30} type="tel" placeholder="Phone number" aria-label="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} className="rounded-lg bg-neutral-800 px-4 py-3" />
-            <button disabled={busy} className="rounded-lg bg-yellow-400 py-3 text-lg font-black uppercase text-neutral-950 disabled:opacity-60">
-              {busy ? "Spinning…" : "Spin"}
-            </button>
-            {m.isError && <p className="text-red-400">Something went wrong. Please try again.</p>}
-          </form>
-        )}
-
-        <details className="w-full text-sm text-neutral-400">
-          <summary className="cursor-pointer">Staff: export results</summary>
-          <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); setExportMsg(""); ex.mutate({ data: { password: pw } }); }}>
-            <input type="password" aria-label="Staff password" placeholder="Staff password" value={pw} onChange={(e) => setPw(e.target.value)} className="flex-1 rounded-lg bg-neutral-800 px-3 py-2 text-white" />
-            <button className="rounded-lg bg-neutral-700 px-4 py-2 text-white">Download CSV</button>
-          </form>
-          {exportMsg && <p className="mt-1">{exportMsg}</p>}
-        </details>
+        </div>
       </div>
     </main>
   );

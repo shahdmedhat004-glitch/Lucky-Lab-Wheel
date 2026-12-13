@@ -30,5 +30,6 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Wheel wedges, display-only list and prize descriptions live only in the config block at the top of src/lib/wheel.ts; why: one source of truth for display and awarding.
-- The prize is chosen and saved on the server (src/lib/spins.functions.ts); the DB CHECK on spins.prize lists the eligible prizes and must be updated with the config; why: clients can't forge prizes.
+- Wheel wedges, the separate eligible-prize list and prize descriptions live only in the config block at src/lib/wheel.ts; why: display and secure winning logic share names without deriving odds from visual wedges.
+- The server chooses the prize and signs its ID in src/lib/spins.functions.ts; saving verifies that token and inserts into entries, whose prize CHECK must stay in sync with the eligible config; why: clients cannot forge prizes or duplicate saved entries.
+- Admin reads and exports use requireSupabaseAuth plus the staff role, and exports also verify ADMIN_EXPORT_PASSWORD on every page; why: route guards alone do not protect private records.

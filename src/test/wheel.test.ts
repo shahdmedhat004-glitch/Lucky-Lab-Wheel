@@ -1,27 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { ELIGIBLE_PRIZES, WHEEL_WEDGES, finalRotation, pickWedgeIndex, wedgeAtPointer } from "@/lib/wheel";
+import {
+  ELIGIBLE_PRIZES,
+  WHEEL_WEDGES,
+  finalRotation,
+  pickWedgeIndex,
+  wedgeAtPointer,
+} from "@/lib/wheel";
 
 describe("wheel", () => {
-  it("has exactly 10 wedges", () => expect(WHEEL_WEDGES.length).toBe(10));
-  it("only four eligible prizes, never MetaCheck", () =>
-    expect(ELIGIBLE_PRIZES.sort()).toEqual(["10% off", "15% off", "150 EGP off", "CBC free"].sort()));
-  it("each prize type 25%, MetaCheck 0%", () => {
-    const counts: Record<string, number> = {};
-    for (let a = 0; a < 4; a++)
-      for (let b = 0; b < 2; b++) {
-        const seq = [a, b];
-        const i = pickWedgeIndex(() => seq.shift() ?? 0);
-        const p = WHEEL_WEDGES[i] ?? "";
-        counts[p] = (counts[p] ?? 0) + 1;
-      }
-    expect(counts["MetaCheck free"]).toBeUndefined();
-    for (const p of ELIGIBLE_PRIZES) expect(counts[p]).toBe(2);
+  it("has exactly 10 wedges with each of the five labels twice", () => {
+    expect(WHEEL_WEDGES).toHaveLength(10);
+    for (const label of ["CBC free", "10% off", "15% off", "150 EGP off", "MetaCheck free"]) {
+      expect(WHEEL_WEDGES.filter((wedge) => wedge === label)).toHaveLength(2);
+    }
   });
-  it("pointer lands on the selected wedge", () => {
-    let rot = 0;
-    for (let i = 0; i < 10; i++) {
-      rot = finalRotation(rot + 13, i);
-      expect(wedgeAtPointer(rot)).toBe(i);
+
+  it("uses a separate four-prize winning configuration without MetaCheck", () => {
+    expect([...ELIGIBLE_PRIZES].sort()).toEqual(
+      ["10% off", "15% off", "150 EGP off", "CBC free"].sort(),
+    );
+  });
+
+  it("gives each eligible prize exactly 25% and MetaCheck 0%", () => {
+    const counts: Record<string, number> = {};
+    for (let prizeChoice = 0; prizeChoice < 4; prizeChoice++) {
+      for (let wedgeChoice = 0; wedgeChoice < 2; wedgeChoice++) {
+        const sequence = [prizeChoice, wedgeChoice];
+        const index = pickWedgeIndex(() => sequence.shift() ?? 0);
+        const prize = WHEEL_WEDGES[index] ?? "";
+        counts[prize] = (counts[prize] ?? 0) + 1;
+      }
+    }
+    expect(counts["MetaCheck free"]).toBeUndefined();
+    for (const prize of ELIGIBLE_PRIZES) expect(counts[prize]).toBe(2);
+  });
+
+  it("lands the pointer on the actual selected wedge", () => {
+    let rotation = 0;
+    for (let index = 0; index < 10; index++) {
+      rotation = finalRotation(rotation + 13, index);
+      expect(wedgeAtPointer(rotation)).toBe(index);
     }
   });
 });
