@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Wheel wedges, display-only list and prize descriptions live only in the config block at the top of src/lib/wheel.ts; why: one source of truth for display and awarding.
+- The prize is chosen and saved on the server (src/lib/spins.functions.ts); the DB CHECK on spins.prize lists the eligible prizes and must be updated with the config; why: clients can't forge prizes.
