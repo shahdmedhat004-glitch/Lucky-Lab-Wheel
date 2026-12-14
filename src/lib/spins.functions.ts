@@ -1,31 +1,33 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { reserveAppsScriptSpin, saveAppsScriptPrize } from "./apps-script.server";
 import { callerIsStaff, readEntriesPage } from "./entries.server";
 import { playerSchema } from "./validation";
-import { PRIZE_DESCRIPTIONS, WHEEL_WEDGES, isEligiblePrize, pickWedgeIndex } from "./wheel";
+import { PRIZE_DESCRIPTIONS, WHEEL_WEDGES, pickWedgeForPrize } from "./wheel";
 
 const pageSchema = z.object({ page: z.number().int().min(0).max(100000).default(0) });
 
 export const spinWheel = createServerFn({ method: "POST" })
   .inputValidator((input) => playerSchema.parse(input))
   .handler(async ({ data }) => {
+    const reservation = await reserveAppsScriptSpin(data.name, data.phone);
+    if (!reservation.ok) return reservation;
+
     const random = (limit: number) => {
       const values = new Uint32Array(1);
       crypto.getRandomValues(values);
       return (values[0] ?? 0) % limit;
     };
-    const wedgeIndex = pickWedgeIndex(random);
-    const prize = WHEEL_WEDGES[wedgeIndex];
-    if (!prize || !isEligiblePrize(prize)) throw new Error("Invalid prize selection");
-
+    const wedgeIndex = pickWedgeForPrize(reservation.prize, random);
     const secret = process.env["SPIN_SIGNING_SECRET"];
     if (!secret) throw new Error("Prize selection is unavailable right now.");
     const payload = {
       id: crypto.randomUUID(),
       name: data.name,
       phone: data.phone,
-      prize,
+      prize: reservation.prize,
+      providerToken: reservation.token,
       wedgeIndex,
       expiresAt: Date.now() + 30 * 60 * 1000,
     };
@@ -33,9 +35,10 @@ export const spinWheel = createServerFn({ method: "POST" })
     const token = await signSpinPayload(payload, secret);
 
     return {
+      ok: true as const,
       ...payload,
       token,
-      description: PRIZE_DESCRIPTIONS[prize],
+      description: PRIZE_DESCRIPTIONS[reservation.prize],
     };
   });
 
@@ -50,6 +53,10 @@ export const savePrize = createServerFn({ method: "POST" })
       throw new Error("This spin is invalid or has expired. Please spin again.");
     }
 
+    const providerResult = await saveAppsScriptPrize(payload.providerToken);
+    if (!providerResult.ok) return providerResult;
+
+    // Mirror confirmed saves so the existing staff dashboard and CSV keep working.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("entries").insert({
       id: payload.id,
@@ -58,13 +65,13 @@ export const savePrize = createServerFn({ method: "POST" })
       prize: payload.prize,
     });
 
-    // The signed spin ID is the primary key, so retries cannot create duplicates.
+    const alreadySaved = providerResult.message === "Prize already saved.";
     if (error?.code === "23505") return { ok: true as const, alreadySaved: true };
     if (error) {
-      console.error("Could not save confirmed entry", error.message);
+      console.error("Could not mirror confirmed entry", error.message);
       throw new Error("Could not save your prize. Please try again.");
     }
-    return { ok: true as const, alreadySaved: false };
+    return { ok: true as const, alreadySaved };
   });
 
 export const getAdminEntries = createServerFn({ method: "POST" })

@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,9 +28,11 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Project rules
+
 - Wheel wedges, the separate eligible-prize list and prize descriptions live only in the config block at src/lib/wheel.ts; why: display and secure winning logic share names without deriving odds from visual wedges.
-- The server chooses the prize and signs its ID in src/lib/spins.functions.ts; saving verifies that token and inserts into entries, whose prize CHECK must stay in sync with the eligible config; why: clients cannot forge prizes or duplicate saved entries.
+- Apps Script reserveSpin chooses the prize; spins.functions.ts signs that prize, its provider token and a matching wedge, then savePrize verifies the envelope, calls Apps Script savePrize and mirrors confirmed entries into Cloud for the existing staff dashboard; why: clients cannot forge prizes or duplicate saves, and Admin keeps working.
 - Admin reads and exports use requireSupabaseAuth plus the staff role, and exports also verify ADMIN_EXPORT_PASSWORD on every page; why: route guards alone do not protect private records.

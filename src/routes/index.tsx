@@ -59,7 +59,11 @@ function PlayerPage() {
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<SpinResult | null>(null);
   const [saved, setSaved] = useState(false);
+  const [spinError, setSpinError] = useState("");
+  const [saveError, setSaveError] = useState("");
   const timer = useRef<number | null>(null);
+  const spinInFlight = useRef(false);
+  const saveInFlight = useRef(false);
 
   useEffect(
     () => () => {
@@ -71,9 +75,15 @@ function PlayerPage() {
   const spinMutation = useMutation({
     mutationFn: spin,
     onSuccess: (spinResult) => {
+      if (!spinResult.ok) {
+        spinInFlight.current = false;
+        setSpinError(spinResult.error);
+        return;
+      }
       setSpinning(true);
       setRotation((current) => finalRotation(current, spinResult.wedgeIndex));
       timer.current = window.setTimeout(() => {
+        spinInFlight.current = false;
         setSpinning(false);
         setResult({
           token: spinResult.token,
@@ -83,12 +93,30 @@ function PlayerPage() {
         });
       }, 4050);
     },
+    onError: () => {
+      spinInFlight.current = false;
+      setSpinError("Something went wrong. Please try again.");
+    },
   });
 
   const saveMutation = useMutation({
     mutationFn: save,
-    onSuccess: () => setSaved(true),
+    onSuccess: (saveResult) => {
+      if (saveResult.ok) setSaved(true);
+      else setSaveError(saveResult.error);
+    },
+    onError: () => setSaveError("We couldn’t save your prize. Please try again."),
   });
+
+  function handleSave() {
+    if (!result || saved || saveMutation.isPending || saveInFlight.current) return;
+    saveInFlight.current = true;
+    setSaveError("");
+    saveMutation.mutate(
+      { data: { token: result.token } },
+      { onSettled: () => (saveInFlight.current = false) },
+    );
+  }
 
   const nameValid = isValidPlayerName(name);
   const phoneValid = isValidEgyptianPhone(phone);
@@ -136,14 +164,14 @@ function PlayerPage() {
                     <button
                       type="button"
                       disabled={saveMutation.isPending}
-                      onClick={() => saveMutation.mutate({ data: { token: result.token } })}
+                      onClick={handleSave}
                       className="mt-7 w-full rounded-xl bg-primary px-6 py-3.5 font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {saveMutation.isPending ? "Saving…" : "Save my prize"}
                     </button>
-                    {saveMutation.isError && (
+                    {saveError && (
                       <p className="mt-3 text-sm text-brand-navy" role="alert">
-                        We couldn’t save your prize. Please try again.
+                        {saveError}
                       </p>
                     )}
                   </>
@@ -154,7 +182,9 @@ function PlayerPage() {
                 className="flex flex-col gap-5"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  if (nameValid && phoneValid && !busy) {
+                  if (nameValid && phoneValid && !busy && !spinInFlight.current) {
+                    spinInFlight.current = true;
+                    setSpinError("");
                     spinMutation.mutate({ data: { name: name.trim(), phone: phone.trim() } });
                   }
                 }}
@@ -204,9 +234,9 @@ function PlayerPage() {
                 >
                   {busy ? "Spinning…" : "Spin"}
                 </button>
-                {spinMutation.isError && (
+                {spinError && (
                   <p className="text-center text-sm text-brand-navy" role="alert">
-                    Something went wrong. Please try again.
+                    {spinError}
                   </p>
                 )}
               </form>

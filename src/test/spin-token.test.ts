@@ -6,6 +6,7 @@ const payload: SpinPayload = {
   name: "QA Player",
   phone: "01012345678",
   prize: "150 EGP off",
+  providerToken: "c5fb6ba9-881e-4a7c-8a1a-40bebef58e98",
   wedgeIndex: 3,
   expiresAt: Date.now() + 60_000,
 };

@@ -48,14 +48,19 @@ export function isEligiblePrize(value: string): value is EligiblePrize {
   return (ELIGIBLE_PRIZES as readonly string[]).includes(value);
 }
 
-/** Picks one of four prize types equally, then one of its two visual wedges. */
-export function pickWedgeIndex(rand: (n: number) => number): number {
-  const prize = ELIGIBLE_PRIZES[rand(ELIGIBLE_PRIZES.length)];
-  if (!prize) throw new Error("No eligible prize");
+/** Picks one of the two visual wedges for a server-selected eligible prize. */
+export function pickWedgeForPrize(prize: EligiblePrize, rand: (n: number) => number): number {
   const indices = WHEEL_WEDGES.flatMap((wedge, index) => (wedge === prize ? [index] : []));
   const index = indices[rand(indices.length)];
   if (index === undefined) throw new Error("No wedge for prize");
   return index;
+}
+
+/** Picks one of four prize types equally, then one of its two visual wedges. */
+export function pickWedgeIndex(rand: (n: number) => number): number {
+  const prize = ELIGIBLE_PRIZES[rand(ELIGIBLE_PRIZES.length)];
+  if (!prize) throw new Error("No eligible prize");
+  return pickWedgeForPrize(prize, rand);
 }
 
 /** Final clockwise rotation so the top pointer sits on the selected wedge's centre. */

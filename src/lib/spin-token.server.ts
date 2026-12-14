@@ -6,6 +6,7 @@ const spinPayloadSchema = z.object({
   name: z.string().trim().min(1).max(100),
   phone: z.string().regex(/^01[0125][0-9]{8}$/),
   prize: z.enum(ELIGIBLE_PRIZES),
+  providerToken: z.uuid(),
   wedgeIndex: z.number().int().min(0).max(9),
   expiresAt: z.number().int().positive(),
 });

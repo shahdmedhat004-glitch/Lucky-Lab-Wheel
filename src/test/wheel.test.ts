@@ -3,6 +3,7 @@ import {
   ELIGIBLE_PRIZES,
   WHEEL_WEDGES,
   finalRotation,
+  pickWedgeForPrize,
   pickWedgeIndex,
   wedgeAtPointer,
 } from "@/lib/wheel";
@@ -33,6 +34,16 @@ describe("wheel", () => {
     }
     expect(counts["MetaCheck free"]).toBeUndefined();
     for (const prize of ELIGIBLE_PRIZES) expect(counts[prize]).toBe(2);
+  });
+
+  it("places every eligible server prize only on one of its two matching wedges", () => {
+    for (const prize of ELIGIBLE_PRIZES) {
+      for (const wedgeChoice of [0, 1]) {
+        const index = pickWedgeForPrize(prize, () => wedgeChoice);
+        expect(WHEEL_WEDGES[index]).toBe(prize);
+        expect(wedgeAtPointer(finalRotation(0, index))).toBe(index);
+      }
+    }
   });
 
   it("lands the pointer on the actual selected wedge", () => {
