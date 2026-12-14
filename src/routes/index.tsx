@@ -97,7 +97,7 @@ function PlayerPage() {
 
   return (
     <main className="min-h-screen bg-background px-4 py-7 text-foreground sm:px-6 sm:py-10">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-8">
+      <div className="mx-auto flex w-full max-w-md flex-col items-center gap-8">
         <BrandLockup />
 
         <header className="text-center">
@@ -109,8 +109,8 @@ function PlayerPage() {
           </p>
         </header>
 
-        <div className="grid w-full items-center gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-14">
-          <section className="order-2 w-full rounded-3xl border border-border bg-card p-6 shadow-[var(--shadow-soft)] sm:p-8 lg:order-1">
+        <div className="flex w-full flex-col items-center gap-8">
+          <section className="order-2 w-full rounded-3xl border border-border bg-card p-6 shadow-[var(--shadow-soft)] sm:p-8">
             {result ? (
               <div className="text-center" aria-live="polite">
                 <p className="text-sm font-semibold uppercase tracking-wide text-brand-blue">
@@ -200,7 +200,7 @@ function PlayerPage() {
                 <button
                   type="submit"
                   disabled={!nameValid || !phoneValid || busy}
-                  className="rounded-xl bg-primary px-6 py-3.5 text-lg font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full rounded-xl bg-primary px-6 py-3.5 text-lg font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busy ? "Spinning…" : "Spin"}
                 </button>
@@ -213,8 +213,8 @@ function PlayerPage() {
             )}
           </section>
 
-          <div className="order-1 mx-auto w-full max-w-[480px] lg:order-2">
-            <div className="relative mx-auto aspect-square w-full max-w-[440px] rounded-full bg-secondary p-3 shadow-[var(--shadow-soft)]">
+          <div className="order-1 mx-auto w-full">
+            <div className="relative mx-auto aspect-square w-full max-w-[400px] shrink-0 rounded-full bg-secondary p-3 shadow-[var(--shadow-soft)]">
               <svg
                 aria-hidden="true"
                 viewBox="0 0 40 34"

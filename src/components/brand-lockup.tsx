@@ -13,7 +13,7 @@ export function BrandLockup() {
         width={832}
         height={449}
         fetchPriority="high"
-        className="h-12 w-auto max-w-[42vw] object-contain sm:h-16"
+        className="h-12 w-auto max-w-[38vw] object-contain sm:h-16"
       />
       <span aria-hidden="true" className="h-10 w-px bg-border sm:h-14" />
       <img
@@ -22,7 +22,7 @@ export function BrandLockup() {
         width={832}
         height={475}
         fetchPriority="high"
-        className="h-12 w-auto max-w-[42vw] object-contain sm:h-16"
+        className="h-12 w-auto max-w-[38vw] object-contain sm:h-16"
       />
     </div>
   );
