@@ -235,9 +235,9 @@ function PlayerPage() {
                 {WHEEL_WEDGES.map((label, index) => {
                   const middle = index * WEDGE_ANGLE + WEDGE_ANGLE / 2;
                   const radians = (middle * Math.PI) / 180;
-                  const x = RADIUS + RADIUS * 0.6 * Math.sin(radians);
-                  const y = RADIUS - RADIUS * 0.6 * Math.cos(radians);
-                  const labelRotation = middle > 90 && middle < 270 ? middle + 180 : middle;
+                  const x = RADIUS + RADIUS * 0.58 * Math.sin(radians);
+                  const y = RADIUS - RADIUS * 0.58 * Math.cos(radians);
+                  const labelRotation = middle - 90;
                   return (
                     <g key={`${label}-${index}`}>
                       <path
@@ -251,7 +251,7 @@ function PlayerPage() {
                         y={y}
                         transform={`rotate(${labelRotation} ${x} ${y})`}
                         fill={WEDGE_TEXT_COLORS[index % WEDGE_TEXT_COLORS.length]}
-                        fontSize={14}
+                        fontSize={13}
                         fontWeight={700}
                         textAnchor="middle"
                         dominantBaseline="middle"
