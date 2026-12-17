@@ -36,3 +36,5 @@ use the editor.
 - Wheel wedges, the separate eligible-prize list and prize descriptions live only in the config block at src/lib/wheel.ts; why: display and secure winning logic share names without deriving odds from visual wedges.
 - Apps Script reserveSpin chooses the prize; spins.functions.ts signs that prize, its provider token and a matching wedge, then savePrize verifies the envelope, calls Apps Script savePrize and mirrors confirmed entries into Cloud for the existing staff dashboard; why: clients cannot forge prizes or duplicate saves, and Admin keeps working.
 - Admin reads and exports use requireSupabaseAuth plus the staff role, and exports also verify ADMIN_EXPORT_PASSWORD on every page; why: route guards alone do not protect private records.
+
+- Private spin_claims enforce unique phones and hashed browser-cookie identities before Apps Script reservation; restore and save verify cookie ownership, and a database lease serializes saves; why: refreshing, concurrent requests and another browser cannot bypass first-spin records.

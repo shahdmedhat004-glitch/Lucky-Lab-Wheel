@@ -39,6 +39,46 @@ export type Database = {
         }
         Relationships: []
       }
+      spin_claims: {
+        Row: {
+          created_at: string
+          device_hash: string | null
+          id: string
+          name: string
+          phone: string
+          prize: string | null
+          provider_token: string | null
+          saved_at: string | null
+          saving_until: string | null
+          wedge_index: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_hash?: string | null
+          id?: string
+          name: string
+          phone: string
+          prize?: string | null
+          provider_token?: string | null
+          saved_at?: string | null
+          saving_until?: string | null
+          wedge_index?: number | null
+        }
+        Update: {
+          created_at?: string
+          device_hash?: string | null
+          id?: string
+          name?: string
+          phone?: string
+          prize?: string | null
+          provider_token?: string | null
+          saved_at?: string | null
+          saving_until?: string | null
+          wedge_index?: number | null
+        }
+        Relationships: []
+      }
       spins: {
         Row: {
           created_at: string
@@ -94,6 +134,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      acquire_spin_save: {
+        Args: { caller_device_hash: string; claim_id: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
